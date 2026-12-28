@@ -65,3 +65,10 @@ key.properties
 **/key.properties
 *.jks
 *.keystore
+
+node_modules/
+.wrangler/
+.dev.vars
+*.jks
+key.properties
+hs_err_pid*.log
