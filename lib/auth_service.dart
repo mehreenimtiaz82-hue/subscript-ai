@@ -65,7 +65,7 @@ Future<void> deleteAccount(BuildContext context) async {
     await user.reauthenticateWithCredential(EmailAuthProvider.credential(
         email: user.email!, password: password));
     // Records first: after the account is gone, rules block access to them.
-        for (final records in [
+    for (final records in [
       subsOf(user.uid),
       FirebaseFirestore.instance.collection('users/${user.uid}/reports'),
     ]) {

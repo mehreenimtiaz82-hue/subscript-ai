@@ -1,5 +1,3 @@
-
-import 'report.dart';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -9,8 +7,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../auth_service.dart';
 import '../subscription.dart';
 import '../theme.dart';
+import 'report.dart';
 
-const aiUrl = 'https://subscript-ai.mehreenimtiaz82.workers.dev';
+const aiUrl = 'https://subscript-ai.mehreenimtiaz82.workers.dev/chat';
 
 class AgentScreen extends StatefulWidget {
   const AgentScreen({super.key});
