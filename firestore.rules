@@ -1,0 +1,47 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /users/{uid}/subscriptions/{id} {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function valid() {
+        let d = request.resource.data;
+        let required = ['name','priceMinor','currency','cycle','category',
+                        'renewal','status','cancelledAt'];
+        return d.keys().hasAll(required)
+          && d.keys().hasOnly(['name','priceMinor','currency','cycle',
+               'category','renewal','status','cancelledAt','usage'])
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 60
+          && d.priceMinor is int && d.priceMinor > 0
+          && d.priceMinor <= 100000000
+          && d.currency in ['USD','PKR']
+          && d.cycle in ['Monthly','Yearly']
+          && d.category is string && d.category.size() <= 30
+          && d.renewal is timestamp
+          && d.status in ['Active','Cancelled']
+          && (d.cancelledAt == null || d.cancelledAt is timestamp)
+          && d.get('usage', 'Not sure') in
+               ['Often','Sometimes','Rarely','Not sure'];
+      }
+      allow read, delete: if owner();
+      allow create, update: if owner()
+        && request.auth.token.email_verified == true && valid();
+    }
+
+    match /users/{uid}/reports/{id} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly(
+             ['type','message','aiReply','createdAt'])
+        && request.resource.data.type in ['Problem','AI response']
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 1000
+        && request.resource.data.aiReply is string
+        && request.resource.data.aiReply.size() <= 2000
+        && request.resource.data.createdAt is timestamp;
+    }
+  }
+}

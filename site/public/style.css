@@ -1,0 +1,23 @@
+*{box-sizing:border-box}
+body{margin:0;background:#0B0B0C;color:#fff;font:16px/1.6 system-ui,sans-serif}
+header,main,footer{max-width:1080px;margin:auto;padding:20px}
+header{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center}
+a{color:#fff}
+nav{display:flex;flex-wrap:wrap;gap:16px}
+nav a{text-decoration:none}
+nav a[aria-current]{border-bottom:2px solid #C8102E}
+.brand{display:flex;gap:8px;align-items:center;font-size:20px;font-weight:700;text-decoration:none}
+b{color:#C8102E}
+h1{font-size:clamp(32px,6vw,56px);line-height:1.15}
+h2{font-size:20px}
+p,footer{color:#8A8D93}
+.hero{padding:48px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+article,details,form{border:1px solid #8A8D9355;border-radius:16px;padding:20px}
+details{margin-bottom:12px}
+.btn{display:inline-block;background:#C8102E;color:#fff;border:1px solid #C8102E;border-radius:10px;padding:12px 24px;margin:0 12px 12px 0;font:inherit;text-decoration:none;cursor:pointer}
+.alt{background:transparent}
+label{display:block;margin-bottom:12px}
+input,textarea{display:block;width:100%;padding:12px;background:#0B0B0C;color:#fff;border:1px solid #8A8D93;border-radius:10px;font:inherit}
+.hp{position:absolute;left:-9999px}
+footer{border-top:1px solid #8A8D9355;margin-top:48px}

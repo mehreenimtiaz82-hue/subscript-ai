@@ -1,0 +1,39 @@
+{
+	"name": "subscript-ai",
+	"main": "src/index.js",
+	"compatibility_date": "2026-12-01",
+	"vars": {
+		"FIREBASE_PROJECT_ID": "subscript-ai",
+		"GEMINI_MODEL": "gemini-3.5-flash-lite",
+		"MAX_GLOBAL_PER_DAY": "400",
+		"MAX_GLOBAL_PER_MINUTE": "8",
+		"MAX_USER_PER_DAY": "10",
+		"MAX_USER_PER_MINUTE": "5"
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "subscript-limits",
+			"database_id": "4a9a2cf9-73ba-4d67-9579-628f6c8c740b"
+		},
+		{
+			"binding": "subscript_limits",
+			"database_name": "subscript-limits",
+			"database_id": "4a9a2cf9-73ba-4d67-9579-628f6c8c740b"
+		}
+	],
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": [
+				"Limiter"
+			]
+		},
+		{
+			"tag": "v2",
+			"deleted_classes": [
+				"Limiter"
+			]
+		}
+	]
+}

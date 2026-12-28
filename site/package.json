@@ -1,0 +1,1 @@
+{"name":"subscript-site","type":"module","private":true,"scripts":{"build":"node build.mjs && node check.mjs"},"devDependencies":{"wrangler":"^4.176.2"}}

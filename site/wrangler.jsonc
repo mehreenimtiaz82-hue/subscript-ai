@@ -1,0 +1,7 @@
+{
+  "name": "subscript-ai-site",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "subscript-contact", "database_id": "4a9a2cf9-73ba-4d67-9579-628f6c8c740b" }]
+}
