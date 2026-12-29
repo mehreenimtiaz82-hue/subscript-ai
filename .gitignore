@@ -72,3 +72,10 @@ node_modules/
 *.jks
 key.properties
 hs_err_pid*.log
+
+node_modules/
+.wrangler/
+.dev.vars
+*.jks
+key.properties
+hs_err_pid*.log
