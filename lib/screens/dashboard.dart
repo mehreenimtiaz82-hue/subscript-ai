@@ -65,6 +65,7 @@ class HomeTab extends StatelessWidget {
                 ]))),
       const Text('Savings count services you rated Rarely.',
           style: TextStyle(color: grey, fontSize: 12)),
+      const SizedBox(height: 8),
       if (docs.isEmpty)
         OutlinedButton.icon(
             onPressed: () => openForm(context, user.uid),
@@ -72,6 +73,12 @@ class HomeTab extends StatelessWidget {
             label: const Text('Add your first subscription')),
       const SizedBox(height: 16),
       const Text('Upcoming renewals', style: TextStyle(fontSize: 18)),
+      if (upcoming.isEmpty)
+        const Card(
+            child: ListTile(
+                leading: Icon(Icons.event_outlined, color: red),
+                title: Text('No upcoming renewals'),
+                subtitle: Text('Add a subscription to see it here.'))),
       for (final d in upcoming.take(3))
         SubscriptionTile(user.uid, d.id, d.data),
       for (final currency in totals.keys) SpendingOverview(docs, currency),
@@ -80,10 +87,12 @@ class HomeTab extends StatelessWidget {
           onPressed: () => push(context, 'Spending Analytics',
               (c, docs) => AnalyticsView(docs)),
           child: const Text('Spending Analytics')),
+      const SizedBox(height: 12),
       OutlinedButton(
           onPressed: () => push(context, 'Cancellation History',
               (c, docs) => HistoryView(user.uid, docs)),
           child: const Text('Cancellation History')),
+      const SizedBox(height: 12),
       FilledButton(onPressed: askAi, child: const Text('Ask Subscript AI')),
     ]);
   }

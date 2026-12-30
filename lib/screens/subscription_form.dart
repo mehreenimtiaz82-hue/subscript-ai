@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import '../analytics.dart';
 import '../auth_service.dart';
 import '../subscription.dart';
 import 'assistant.dart';
@@ -51,6 +52,7 @@ class _FormState extends State<SubscriptionForm> {
       return;
     }
     final ref = subsOf(widget.uid).doc(widget.id);
+    track('subscription_saved');
     run(
         () => ref.set({
               'name': name.text.trim(),

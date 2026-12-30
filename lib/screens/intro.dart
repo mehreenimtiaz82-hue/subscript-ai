@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../analytics.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'auth.dart';
@@ -101,7 +102,10 @@ class _OnboardingState extends State<Onboarding> {
       ]),
       const SizedBox(height: 16),
       FilledButton(
-        onPressed: last ? widget.onStart : () => setState(() => page++),
+        onPressed: () {
+          track('onboarding_next', {'step': page + 1});
+          last ? widget.onStart() : setState(() => page++);
+        },
         child: Text(last ? 'Get Started' : 'Next'),
       ),
       TextButton(onPressed: widget.onSignIn, child: const Text('Sign In')),

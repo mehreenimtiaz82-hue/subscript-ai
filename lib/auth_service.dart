@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'google_auth.dart';
 import 'subscription.dart';
 
 String authMessage(String code) => switch (code) {
@@ -30,6 +32,8 @@ Future<bool> attempt(BuildContext context, Future<void> Function() action,
   } on TimeoutException {
     show('Saved on this phone. It will sync when you are online.');
     return true;
+  } on GoogleSignInException catch (_) {
+    show('Google sign-in was cancelled or is not set up for this build.');
   } on FirebaseException catch (e) {
     show(authMessage(e.code));
   } catch (_) {
@@ -40,15 +44,19 @@ Future<bool> attempt(BuildContext context, Future<void> Function() action,
 
 Future<void> deleteAccount(BuildContext context) async {
   var password = '';
+  final needsPassword = usesPassword(FirebaseAuth.instance.currentUser!);
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
       title: const Text('Delete account and records?'),
-      content: TextField(
-        obscureText: true,
-        onChanged: (v) => password = v,
-        decoration: const InputDecoration(labelText: 'Enter your password'),
-      ),
+      content: needsPassword
+          ? TextField(
+              obscureText: true,
+              onChanged: (v) => password = v,
+              decoration:
+                  const InputDecoration(labelText: 'Enter your password'),
+            )
+          : const Text('Google will ask you to confirm your account.'),
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(c, false),
@@ -62,8 +70,9 @@ Future<void> deleteAccount(BuildContext context) async {
   if (confirmed != true || !context.mounted) return;
   await attempt(context, () async {
     final user = FirebaseAuth.instance.currentUser!;
-    await user.reauthenticateWithCredential(EmailAuthProvider.credential(
-        email: user.email!, password: password));
+    await user.reauthenticateWithCredential(needsPassword
+        ? EmailAuthProvider.credential(email: user.email!, password: password)
+        : await googleCredential());
     // Records first: after the account is gone, rules block access to them.
     for (final records in [
       subsOf(user.uid),

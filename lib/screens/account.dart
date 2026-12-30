@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../auth_service.dart';
+import '../google_auth.dart';
 import '../reminders.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -38,7 +39,7 @@ class VerifyScreen extends StatelessWidget {
                 success: 'Verification email sent.'),
             child: const Text('Resend email')),
         TextButton(
-            onPressed: () => attempt(context, FirebaseAuth.instance.signOut),
+            onPressed: () => attempt(context, signOut),
             child: const Text('Log out')),
         TextButton(
             onPressed: () => deleteAccount(context),
@@ -101,6 +102,7 @@ class AccountScreen extends StatelessWidget {
           subtitle: Text(user.email ?? ''),
         )),
         item(Icons.edit_outlined, 'Edit name', () => editName(context)),
+        if (usesPassword(user))
         item(
             Icons.lock_reset,
             'Change password by email',
@@ -144,7 +146,7 @@ class AccountScreen extends StatelessWidget {
             () => push(context, const ReportScreen())),
         const LegalLinks(),
         FilledButton(
-            onPressed: () => attempt(context, FirebaseAuth.instance.signOut),
+            onPressed: () => attempt(context, signOut),
             child: const Text('Log out')),
         TextButton(
             onPressed: () => deleteAccount(context),

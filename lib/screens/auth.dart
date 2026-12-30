@@ -1,11 +1,14 @@
-import 'subscriptions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../analytics.dart';
 import '../auth_service.dart';
+import '../google_auth.dart';
+import '../theme.dart';
 import '../widgets.dart';
 import 'account.dart';
 import 'intro.dart';
 import 'legal.dart';
+import 'subscriptions.dart';
 
 enum Mode { login, signup, forgot }
 
@@ -31,9 +34,7 @@ class _GateState extends State<AuthGate> {
           final user = snap.data;
           if (user != null) {
             mode = Mode.login;
-            return user.emailVerified
-                ? HomeShell(user)
-                : VerifyScreen(user);
+            return user.emailVerified ? HomeShell(user) : VerifyScreen(user);
           }
           if (mode == null) {
             return Onboarding(
@@ -61,12 +62,30 @@ class _AuthState extends State<AuthScreen> {
   bool busy = false, hidden = true, agreed = false;
 
   @override
+  void initState() {
+    super.initState();
+    track('auth_screen', {'mode': widget.mode.name});
+  }
+
+  @override
   void dispose() {
     name.dispose();
     email.dispose();
     password.dispose();
     super.dispose();
   }
+
+  Future<void> run(Future<void> Function() action, {String? success}) async {
+    setState(() => busy = true);
+    await attempt(context, action, success: success);
+    if (mounted) setState(() => busy = false);
+  }
+
+  Future<void> google() => run(() async {
+        await FirebaseAuth.instance
+            .signInWithCredential(await googleCredential());
+        track('login', {'method': 'google'});
+      });
 
   Future<void> submit() async {
     if (!form.currentState!.validate()) return;
@@ -75,21 +94,22 @@ class _AuthState extends State<AuthScreen> {
           content: Text('Please accept the Terms and Privacy Policy.')));
       return;
     }
-    setState(() => busy = true);
     final auth = FirebaseAuth.instance;
     final address = email.text.trim();
     final secret = password.text;
     final fullName = name.text.trim();
-    await attempt(context, () async {
+    await run(() async {
       switch (widget.mode) {
         case Mode.login:
           await auth.signInWithEmailAndPassword(
               email: address, password: secret);
+          track('login', {'method': 'password'});
         case Mode.signup:
           final result = await auth.createUserWithEmailAndPassword(
               email: address, password: secret);
           await result.user!.updateDisplayName(fullName);
           await result.user!.sendEmailVerification();
+          track('sign_up', {'method': 'password'});
         case Mode.forgot:
           await auth.sendPasswordResetEmail(email: address);
       }
@@ -97,10 +117,9 @@ class _AuthState extends State<AuthScreen> {
         success: widget.mode == Mode.forgot
             ? 'If an account exists, a reset link has been sent.'
             : null);
-    if (mounted) setState(() => busy = false);
   }
 
-  Widget field(String label, String? Function(String) check,
+  Widget field(String label, IconData icon, String? Function(String) check,
           {TextEditingController? controller, bool secret = false}) =>
       Padding(
         padding: const EdgeInsets.only(bottom: 14),
@@ -110,7 +129,7 @@ class _AuthState extends State<AuthScreen> {
           validator: (v) => check(v ?? ''),
           decoration: InputDecoration(
             labelText: label,
-            border: const OutlineInputBorder(),
+            prefixIcon: Icon(icon),
             suffixIcon: secret
                 ? IconButton(
                     tooltip: 'Show or hide password',
@@ -126,10 +145,10 @@ class _AuthState extends State<AuthScreen> {
   Widget build(BuildContext context) {
     final mode = widget.mode;
     final signup = mode == Mode.signup;
-    final title = switch (mode) {
-      Mode.login => 'Sign In',
-      Mode.signup => 'Sign Up',
-      Mode.forgot => 'Send Reset Link',
+    final (heading, button) = switch (mode) {
+      Mode.login => ('Welcome Back!', 'Sign In'),
+      Mode.signup => ('Create Account', 'Sign Up'),
+      Mode.forgot => ('Forgot Password?', 'Send Reset Link'),
     };
     return PopScope(
       canPop: mode == Mode.login,
@@ -138,20 +157,24 @@ class _AuthState extends State<AuthScreen> {
       },
       child: AppPage(children: [
         const Brand(),
-        const SizedBox(height: 28),
+        const SizedBox(height: 24),
+        Text(heading,
+            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 20),
         Form(
           key: form,
           child: Column(children: [
             if (signup)
-              field('Full name',
+              field('Full name', Icons.person_outline,
                   (v) => v.trim().isEmpty ? 'Enter your name' : null,
                   controller: name),
-            field('Email',
+            field('Email', Icons.mail_outline,
                 (v) => v.contains('@') ? null : 'Enter a valid email',
                 controller: email),
             if (mode != Mode.forgot)
               field(
                   'Password',
+                  Icons.lock_outline,
                   (v) => v.isEmpty || (signup && v.length < 8)
                       ? (signup
                           ? 'Use at least 8 characters'
@@ -160,22 +183,32 @@ class _AuthState extends State<AuthScreen> {
                   controller: password,
                   secret: true),
             if (signup)
-              field('Confirm password',
+              field('Confirm password', Icons.lock_outline,
                   (v) => v == password.text ? null : 'Passwords do not match',
                   secret: true),
           ]),
         ),
-        if (signup) ...[
+        if (signup)
           CheckboxListTile(
               value: agreed,
               onChanged: (v) => setState(() => agreed = v!),
               title: const Text('I agree to the Terms and Privacy Policy')),
-          const LegalLinks(),
-        ],
         FilledButton(
           onPressed: busy ? null : submit,
-          child: busy ? const CircularProgressIndicator() : Text(title),
+          child: busy ? const CircularProgressIndicator() : Text(button),
         ),
+        if (mode != Mode.forgot) ...[
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+              onPressed: busy ? null : google,
+              icon: const Icon(Icons.account_circle_outlined),
+              label: const Text('Continue with Google')),
+          const Text(
+              'Continuing with Google means you are 18 or older and accept the Terms and Privacy Policy.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: grey, fontSize: 12)),
+          const LegalLinks(),
+        ],
         if (mode == Mode.login) ...[
           TextButton(
               onPressed: busy ? null : () => widget.change(Mode.forgot),

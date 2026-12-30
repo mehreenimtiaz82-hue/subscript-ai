@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../analytics.dart';
 import '../reminders.dart';
 import '../subscription.dart';
 import '../theme.dart';
@@ -178,7 +179,11 @@ class _ShellState extends State<HomeShell> {
       ]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
-        onDestinationSelected: (i) => setState(() => tab = i),
+        onDestinationSelected: (i) {
+          const names = ['home', 'subs', 'calendar', 'agent', 'profile'];
+          track('tab_open', {'tab': names[i]});
+          setState(() => tab = i);
+        },
         destinations: const [
           NavigationDestination(
               icon: Icon(Icons.home_outlined), label: 'Home'),
