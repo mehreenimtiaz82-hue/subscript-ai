@@ -8,7 +8,8 @@ void main() {
     var started = false;
     await tester.pumpWidget(MaterialApp(
         home: Onboarding(onStart: () => started = true, onSignIn: () {})));
-    for (final label in ['Next', 'Get Started']) {
+    for (final label in ['Next', 'Next', 'Get Started']) {
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text(label));
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();

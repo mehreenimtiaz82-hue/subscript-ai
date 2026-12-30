@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../auth_service.dart';
 import '../reminders.dart';
+import '../theme.dart';
 import '../widgets.dart';
 import 'legal.dart';
 import 'report.dart';
@@ -73,18 +74,32 @@ class AccountScreen extends StatelessWidget {
   }
 
   Widget item(IconData icon, String title, VoidCallback onTap) =>
-      ListTile(leading: Icon(icon), title: Text(title), onTap: onTap);
+      Card(
+          child: ListTile(
+              leading: Icon(icon, color: red),
+              title: Text(title),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: onTap));
 
   void push(BuildContext context, Widget page) =>
       Navigator.push(context, MaterialPageRoute(builder: (_) => page));
 
   @override
   Widget build(BuildContext context) => AppPage(children: [
-        const Brand(),
-        const SizedBox(height: 24),
-        Text(user.displayName ?? '', style: const TextStyle(fontSize: 24)),
-        Text(user.email ?? ''),
-        const SizedBox(height: 16),
+        Card(
+            child: ListTile(
+          contentPadding: const EdgeInsets.all(16),
+          leading: CircleAvatar(
+              radius: 30,
+              backgroundColor: red,
+              foregroundColor: white,
+              child: Text((user.displayName?.trim().isNotEmpty ?? false)
+                  ? user.displayName!.trim().characters.first.toUpperCase()
+                  : '?')),
+          title: Text(user.displayName ?? '',
+              style: const TextStyle(fontSize: 20)),
+          subtitle: Text(user.email ?? ''),
+        )),
         item(Icons.edit_outlined, 'Edit name', () => editName(context)),
         item(
             Icons.lock_reset,

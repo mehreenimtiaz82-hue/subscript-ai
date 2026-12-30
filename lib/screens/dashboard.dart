@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../subscription.dart';
 import '../theme.dart';
+import '../widgets.dart';
 import 'subscriptions.dart';
 
 /// Day of [month] on which a payment falls, or null if none.
@@ -31,6 +32,16 @@ class HomeTab extends StatelessWidget {
                   appBar: AppBar(title: Text(title)),
                   body: Records(user.uid, body))));
 
+  Widget stat(String label, String value) => Expanded(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: const TextStyle(color: grey)),
+        FittedBox(
+            child: Text(value,
+                style: const TextStyle(
+                    fontSize: 24, fontWeight: FontWeight.bold))),
+      ]));
+
   @override
   Widget build(BuildContext context) {
     final totals = yearlyTotals(docs.map((d) => d.data));
@@ -39,28 +50,31 @@ class HomeTab extends StatelessWidget {
     final upcoming = docs.where((d) => d.data['status'] == 'Active').toList()
       ..sort((a, b) => _next(a.data).compareTo(_next(b.data)));
     return ListView(padding: const EdgeInsets.all(16), children: [
-      Text('Hello, ${user.displayName ?? ''}',
-          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
-      if (totals.isEmpty) const Text('No active subscriptions.'),
-      for (final t in totals.entries)
+      Reveal(
+          child: Heading('Hello, ${user.displayName?.split(' ').first ?? ''}',
+              'Take control of your subscriptions.')),
+      for (final currency in totals.isEmpty ? ['USD'] : totals.keys)
         Card(
-            child: ListTile(
-          title: Text(
-              '${t.key} ${(t.value / 12).toStringAsFixed(2)} per month'),
-          subtitle: Text('${t.key} ${t.value.toStringAsFixed(2)} per year'),
-        )),
-      for (final r in rarely.entries)
-        Card(
-            child: ListTile(
-          leading: const Icon(Icons.savings_outlined, color: red),
-          title: Text(
-              'Possible saving: ${r.key} ${(r.value / 12).toStringAsFixed(2)} per month'),
-          subtitle: const Text('From services you rated Rarely'),
-        )),
+            child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Row(children: [
+                  stat('Monthly spending',
+                      '$currency ${((totals[currency] ?? 0) / 12).toStringAsFixed(2)}'),
+                  stat('Potential savings',
+                      '$currency ${((rarely[currency] ?? 0) / 12).toStringAsFixed(2)}'),
+                ]))),
+      const Text('Savings count services you rated Rarely.',
+          style: TextStyle(color: grey, fontSize: 12)),
+      if (docs.isEmpty)
+        OutlinedButton.icon(
+            onPressed: () => openForm(context, user.uid),
+            icon: const Icon(Icons.add),
+            label: const Text('Add your first subscription')),
       const SizedBox(height: 16),
       const Text('Upcoming renewals', style: TextStyle(fontSize: 18)),
       for (final d in upcoming.take(3))
         SubscriptionTile(user.uid, d.id, d.data),
+      for (final currency in totals.keys) SpendingOverview(docs, currency),
       const SizedBox(height: 16),
       OutlinedButton(
           onPressed: () => push(context, 'Spending Analytics',
@@ -233,4 +247,90 @@ class HistoryView extends StatelessWidget {
       for (final d in cancelled) SubscriptionTile(uid, d.id, d.data),
     ]);
   }
+}
+
+class SpendingOverview extends StatefulWidget {
+  const SpendingOverview(this.docs, this.currency, {super.key});
+  final Docs docs;
+  final String currency;
+  @override
+  State<SpendingOverview> createState() => _OverviewState();
+}
+
+class _OverviewState extends State<SpendingOverview> {
+  bool yearly = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final parts = <String, double>{};
+    for (final d in widget.docs) {
+      final s = d.data;
+      if (s['status'] != 'Active' || s['currency'] != widget.currency) continue;
+      final value = yearlyTotals([s])[widget.currency]! / (yearly ? 1 : 12);
+      parts.update(s['category'], (v) => v + value, ifAbsent: () => value);
+    }
+    final colors = [red, white, grey, red.withValues(alpha: 0.5), line];
+    final total = parts.values.fold(0.0, (a, b) => a + b);
+    final entries = parts.entries.toList();
+    return Card(
+        child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(children: [
+              SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('Monthly')),
+                    ButtonSegment(value: true, label: Text('Yearly')),
+                  ],
+                  selected: {yearly},
+                  onSelectionChanged: (v) => setState(() => yearly = v.first)),
+              const SizedBox(height: 20),
+              SizedBox(
+                  height: 140,
+                  width: 140,
+                  child: CustomPaint(
+                      painter: _Donut(parts.values.toList(), colors),
+                      child: Center(
+                          child: Text(
+                              '${widget.currency}\n${total.toStringAsFixed(2)}',
+                              textAlign: TextAlign.center)))),
+              const SizedBox(height: 16),
+              for (var i = 0; i < entries.length; i++)
+                Row(children: [
+                  Icon(Icons.circle,
+                      size: 10, color: colors[i % colors.length]),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(entries[i].key)),
+                  Text(entries[i].value.toStringAsFixed(2)),
+                ]),
+            ])));
+  }
+}
+
+class _Donut extends CustomPainter {
+  _Donut(this.values, this.colors);
+  final List<double> values;
+  final List<Color> colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final total = values.fold(0.0, (a, b) => a + b);
+    if (total == 0) return;
+    var start = -pi / 2;
+    for (var i = 0; i < values.length; i++) {
+      final sweep = values[i] / total * 2 * pi;
+      canvas.drawArc(
+          (Offset.zero & size).deflate(8),
+          start,
+          sweep,
+          false,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 16
+            ..color = colors[i % colors.length]);
+      start += sweep;
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Donut old) => true;
 }

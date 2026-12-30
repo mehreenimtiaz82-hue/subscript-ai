@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../reminders.dart';
 import '../subscription.dart';
 import '../theme.dart';
+import '../widgets.dart';
 import 'account.dart';
 import 'agent.dart';
 import 'dashboard.dart';
@@ -49,12 +50,10 @@ class _RecordsState extends State<Records> {
           final Docs docs = [
             for (final d in snap.data!.docs) (id: d.id, data: d.data())
           ];
-          if (docs.isEmpty) {
+          if (docs.isEmpty && offline) {
             return Center(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(offline
-                  ? 'Waiting for connection to load.'
-                  : 'No subscriptions yet.'),
+              const Text('Waiting for connection to load.'),
               const SizedBox(height: 16),
               OutlinedButton(
                   onPressed: () => openForm(context, widget.uid),
@@ -82,6 +81,10 @@ class SubscriptionTile extends StatelessWidget {
         : 'Renews ${showDate(context, nextRenewal(data['renewal'].toDate(), data['cycle'], DateTime.now()))}';
     return Card(
         child: ListTile(
+      leading: CircleAvatar(
+          backgroundColor: cancelled ? line : red,
+          foregroundColor: white,
+          child: Text((data['name'] as String).characters.first.toUpperCase())),
       title: Text(data['name']),
       subtitle: Text('${data['category']} | $when'),
       trailing: Text(
@@ -126,6 +129,8 @@ class _ShellState extends State<HomeShell> {
               .contains(search.toLowerCase());
     }).toList();
     return ListView(padding: const EdgeInsets.all(16), children: [
+      const Heading('My Subscriptions',
+          'Manage all your recurring subscriptions in one place.'),
       TextFormField(
         initialValue: search,
         onChanged: (v) => setState(() => search = v),
@@ -137,23 +142,30 @@ class _ShellState extends State<HomeShell> {
       Wrap(spacing: 8, children: [
         for (final f in ['All', 'Active', 'Cancelled'])
           ChoiceChip(
-              label: Text(f),
+              label: Text(
+                  '$f ${docs.where((d) => f == 'All' || d.data['status'] == f).length}'),
               selected: filter == f,
               onSelected: (_) => setState(() => filter = f)),
       ]),
       if (shown.isEmpty)
-        const Padding(
-            padding: EdgeInsets.all(24), child: Text('No matches.')),
+        Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(docs.isEmpty ? 'No subscriptions yet.' : 'No matches.',
+                textAlign: TextAlign.center)),
       for (final d in shown) SubscriptionTile(widget.user.uid, d.id, d.data),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+          onPressed: () => openForm(context, widget.user.uid),
+          icon: const Icon(Icons.add),
+          label: const Text('Add Subscription')),
     ]);
   }
 
   @override
   Widget build(BuildContext context) {
     final uid = widget.user.uid;
-    const titles = ['Home', 'My Subscriptions', 'Calendar', 'AI Agent'];
     return Scaffold(
-      appBar: tab == 4 ? null : AppBar(title: Text(titles[tab])),
+      appBar: AppBar(title: const BrandBar()),
       body: IndexedStack(index: tab, children: [
         Records(
             uid,
@@ -164,12 +176,6 @@ class _ShellState extends State<HomeShell> {
         const AgentScreen(),
         AccountScreen(widget.user),
       ]),
-      floatingActionButton: tab == 1
-          ? FloatingActionButton(
-              tooltip: 'Add subscription',
-              onPressed: () => openForm(context, uid),
-              child: const Icon(Icons.add))
-          : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
         onDestinationSelected: (i) => setState(() => tab = i),
