@@ -6,9 +6,10 @@ import '../subscription.dart';
 import 'assistant.dart';
 
 class SubscriptionForm extends StatefulWidget {
-  const SubscriptionForm(this.uid, {super.key, this.id, this.data});
+  const SubscriptionForm(this.uid,
+      {super.key, this.id, this.data, this.prefillName});
   final String uid;
-  final String? id;
+  final String? id, prefillName;
   final Map<String, dynamic>? data;
   @override
   State<SubscriptionForm> createState() => _FormState();
@@ -17,7 +18,8 @@ class SubscriptionForm extends StatefulWidget {
 class _FormState extends State<SubscriptionForm> {
   final form = GlobalKey<FormState>();
   late final old = widget.data;
-  late final name = TextEditingController(text: old?['name']);
+  late final name = TextEditingController(
+      text: old?['name'] ?? widget.prefillName);
   late final price = TextEditingController(
       text: old == null ? '' : (old!['priceMinor'] / 100).toStringAsFixed(2));
   late String currency = old?['currency'] ?? 'USD';

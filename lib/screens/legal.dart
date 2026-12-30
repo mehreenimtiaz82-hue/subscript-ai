@@ -7,6 +7,8 @@ What we store: your name and email (Firebase Authentication, or Google if you us
 
 AI agent: only if you allow it, your messages and subscription records pass through Cloudflare to Google Gemini. On the free tier Google may use and review them. Do not enter sensitive information.
 
+Gmail (optional, test users only): if you allow it, the app reads senders and subjects of billing emails on your phone to suggest subscriptions. It does not store them or send them to our servers or the AI. You can remove access in your Google Account.
+
 Usage and errors: Firebase collects usage events, crash reports and a notification identifier. You can turn usage analytics off in Settings.
 
 Your choices: copy your data or delete your account in the app. Deletion removes your records, reports and sign-in account. Providers may keep logs or backups for a limited time.

@@ -9,6 +9,7 @@ import '../widgets.dart';
 import 'account.dart';
 import 'agent.dart';
 import 'dashboard.dart';
+import 'gmail.dart';
 import 'subscription_form.dart';
 
 typedef Docs = List<({String id, Map<String, dynamic> data})>;
@@ -159,6 +160,17 @@ class _ShellState extends State<HomeShell> {
           onPressed: () => openForm(context, widget.user.uid),
           icon: const Icon(Icons.add),
           label: const Text('Add Subscription')),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(
+          onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (_) => GmailScreen(widget.user.uid, {
+                        for (final d in docs)
+                          (d.data['name'] as String).toLowerCase()
+                      }))),
+          icon: const Icon(Icons.mail_outline),
+          label: const Text('Find in Gmail (test users)')),
     ]);
   }
 
