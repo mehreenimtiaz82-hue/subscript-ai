@@ -2,11 +2,11 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../auth_service.dart';
 import '../google_auth.dart';
-import '../reminders.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'legal.dart';
 import 'report.dart';
+import 'settings.dart';
 
 class VerifyScreen extends StatelessWidget {
   const VerifyScreen(this.user, {super.key});
@@ -111,37 +111,12 @@ class AccountScreen extends StatelessWidget {
                 () => FirebaseAuth.instance
                     .sendPasswordResetEmail(email: user.email!),
                 success: 'Password reset email sent.')),
-        item(Icons.notifications_outlined, 'Allow renewal reminders', () {
-          final messenger = ScaffoldMessenger.of(context);
-          attempt(context, () async {
-            final ok = await askPermission();
-            messenger.showSnackBar(SnackBar(
-                content: Text(ok
-                    ? 'Reminders are allowed.'
-                    : 'Blocked. Allow notifications in Android settings.')));
-          });
-        }),
-        item(
-            Icons.alarm,
-            'Test reminder in 1 minute',
-            () => attempt(context, testReminder,
-                success: 'Test scheduled. It may arrive slightly late.')),
-        item(
-            Icons.help_outline,
-            'Help and Support',
-            () => push(
-                context,
-                Scaffold(
-                    appBar: AppBar(title: const Text('Help and Support')),
-                    body: ListView(
-                        padding: const EdgeInsets.all(24),
-                        children: const [
-                          Text(
-                              'Add a subscription from the Subs tab.\n\n'
-                              'The app does not cancel services for you. Use the Cancellation Assistant, then record it.\n\n'
-                              'Reminders need notification permission. They are refreshed while the app is open.\n\n'
-                              'For anything else, use Report a Problem.'),
-                        ])))),
+        item(Icons.settings_outlined, 'Settings and Permissions',
+            () => push(context, const SettingsScreen())),
+        item(Icons.star_outline, 'Rate Subscript AI',
+            () => push(context, const RateScreen())),
+        item(Icons.help_outline, 'FAQ and Contact',
+            () => push(context, const FaqScreen())),
         item(Icons.flag_outlined, 'Report a Problem',
             () => push(context, const ReportScreen())),
         const LegalLinks(),

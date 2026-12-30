@@ -24,6 +24,7 @@ dependencies:
   google_sign_in: 7.1.1
   firebase_analytics: ^13.2.0
   firebase_messaging: ^17.2.0
+  shared_preferences: ^2.5.6
 
 dev_dependencies:
   flutter_test:
@@ -36,6 +37,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/logo.png
+    - assets/google_g.png
 flutter_launcher_icons:
   android: true
   image_path: assets/icon.png

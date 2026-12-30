@@ -8,11 +8,10 @@ service cloud.firestore {
       }
       function valid() {
         let d = request.resource.data;
-        let required = ['name','priceMinor','currency','cycle','category',
-                        'renewal','status','cancelledAt'];
-        return d.keys().hasAll(required)
+        return d.keys().hasAll(['name','priceMinor','currency','cycle',
+               'category','renewal','status','cancelledAt'])
           && d.keys().hasOnly(['name','priceMinor','currency','cycle',
-               'category','renewal','status','cancelledAt','usage'])
+               'category','renewal','status','cancelledAt','usage','cancelUrl'])
           && d.name is string && d.name.size() > 0 && d.name.size() <= 60
           && d.priceMinor is int && d.priceMinor > 0
           && d.priceMinor <= 100000000
@@ -23,7 +22,11 @@ service cloud.firestore {
           && d.status in ['Active','Cancelled']
           && (d.cancelledAt == null || d.cancelledAt is timestamp)
           && d.get('usage', 'Not sure') in
-               ['Often','Sometimes','Rarely','Not sure'];
+               ['Often','Sometimes','Rarely','Not sure']
+          && d.get('cancelUrl', '') is string
+          && d.get('cancelUrl', '').size() <= 300
+          && (d.get('cancelUrl', '') == ''
+              || d.get('cancelUrl', '').matches('https://.*'));
       }
       allow read, delete: if owner();
       allow create, update: if owner()
@@ -36,7 +39,7 @@ service cloud.firestore {
         && request.auth.token.email_verified == true
         && request.resource.data.keys().hasOnly(
              ['type','message','aiReply','createdAt'])
-        && request.resource.data.type in ['Problem','AI response']
+        && request.resource.data.type in ['Problem','AI response','Rating']
         && request.resource.data.message is string
         && request.resource.data.message.size() <= 1000
         && request.resource.data.aiReply is string

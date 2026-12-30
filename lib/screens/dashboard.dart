@@ -51,7 +51,10 @@ class HomeTab extends StatelessWidget {
       ..sort((a, b) => _next(a.data).compareTo(_next(b.data)));
     return ListView(padding: const EdgeInsets.all(16), children: [
       Reveal(
-          child: Heading('Hello, ${user.displayName?.split(' ').first ?? ''}',
+          child: Heading(
+              (user.displayName?.trim().isNotEmpty ?? false)
+                  ? 'Hello, ${user.displayName!.trim().split(' ').first}'
+                  : 'Hello',
               'Take control of your subscriptions.')),
       for (final currency in totals.isEmpty ? ['USD'] : totals.keys)
         Card(

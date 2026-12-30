@@ -201,7 +201,10 @@ class _AuthState extends State<AuthScreen> {
           const SizedBox(height: 12),
           OutlinedButton.icon(
               onPressed: busy ? null : google,
-              icon: const Icon(Icons.account_circle_outlined),
+              icon: Image.asset('assets/google_g.png',
+                  height: 24,
+                  errorBuilder: (_, _, _) =>
+                      const Icon(Icons.account_circle_outlined)),
               label: const Text('Continue with Google')),
           const Text(
               'Continuing with Google means you are 18 or older and accept the Terms and Privacy Policy.',

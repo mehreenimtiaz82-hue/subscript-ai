@@ -25,12 +25,14 @@ class _FormState extends State<SubscriptionForm> {
   late String category = old?['category'] ?? 'Other';
   late String usage = old?['usage'] ?? 'Not sure';
   late DateTime? renewal = old?['renewal']?.toDate();
+  late final link = TextEditingController(text: old?['cancelUrl']);
   bool busy = false;
 
   @override
   void dispose() {
     name.dispose();
     price.dispose();
+    link.dispose();
     super.dispose();
   }
 
@@ -61,6 +63,7 @@ class _FormState extends State<SubscriptionForm> {
               'cycle': cycle,
               'category': category,
               'usage': usage,
+              'cancelUrl': link.text.trim(),
               'renewal': Timestamp.fromDate(renewal!),
               'status': status,
               'cancelledAt': cancelledAt,
@@ -123,6 +126,16 @@ class _FormState extends State<SubscriptionForm> {
           choice('Category', category, categories, (v) => category = v),
           choice('How often do you use it?', usage,
               ['Often', 'Sometimes', 'Rarely', 'Not sure'], (v) => usage = v),
+          TextFormField(
+              controller: link,
+              maxLength: 300,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(
+                  labelText: 'Cancellation page link (optional)'),
+              validator: (v) =>
+                  v!.trim().isEmpty || v.trim().startsWith('https://')
+                      ? null
+                      : 'Start the link with https://'),
           ListTile(
             title: Text(renewal == null
                 ? 'Choose renewal date'
@@ -152,7 +165,8 @@ class _FormState extends State<SubscriptionForm> {
                   onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                          builder: (_) => CancellationAssistant(name.text))),
+                          builder: (_) => CancellationAssistant(name.text,
+                              savedUrl: link.text.trim()))),
                   child: const Text('Cancellation Assistant')),
             TextButton(
                 onPressed: busy

@@ -1,5 +1,31 @@
 import 'package:flutter/material.dart';
 
+const _privacy = '''
+Effective 30 December 2026. Subscript AI is a university student project.
+
+What we store: your name and email (Firebase Authentication, or Google if you use Google Sign-In); the subscriptions, cancellation links, reports and ratings you enter (Cloud Firestore, with a copy cached on your phone).
+
+AI agent: only if you allow it, your messages and subscription records pass through Cloudflare to Google Gemini. On the free tier Google may use and review them. Do not enter sensitive information.
+
+Usage and errors: Firebase collects usage events, crash reports and a notification identifier. You can turn usage analytics off in Settings.
+
+Your choices: copy your data or delete your account in the app. Deletion removes your records, reports and sign-in account. Providers may keep logs or backups for a limited time.
+
+Contact: use Report a Problem in the app.''';
+
+const _terms = '''
+Effective 30 December 2026.
+
+You must be 18 or older. Keep your account secure.
+
+The app helps you track subscriptions. It does not make payments and does not cancel subscriptions. Cancel with the provider and check their confirmation.
+
+Totals, reminders and AI answers can be wrong or delayed. Check important dates and amounts yourself.
+
+The app is provided free, without guarantees, and may change or stop. Do not misuse it or try to access other people's data.
+
+Contact: use Report a Problem in the app.''';
+
 class LegalLinks extends StatelessWidget {
   const LegalLinks({super.key});
 
@@ -16,12 +42,10 @@ class LegalLinks extends StatelessWidget {
   Widget build(BuildContext context) =>
       Wrap(alignment: WrapAlignment.center, children: [
         TextButton(
-            onPressed: () => open(context, 'Privacy Policy (draft)',
-                'Firebase Authentication (Google) processes your name, email and password. Subscription records and reports, including any AI reply you report, are stored in Cloud Firestore, with a copy cached on this phone. If you allow it, AI messages and your subscription records pass through Cloudflare to Google Gemini, which on the free tier may use and review them. Google Firebase also collects usage events (such as screens opened), crash reports and a notification identifier. If you use Google Sign-In, Google shares your name and email. Deleting your account removes your records, reports and sign-in account; providers may keep logs or backups for a limited time.'),
+            onPressed: () => open(context, 'Privacy Policy', _privacy),
             child: const Text('Privacy Policy')),
         TextButton(
-            onPressed: () => open(context, 'Terms (draft)',
-                'Subscript AI is a student project provided without guarantees. You must be 18 or older. The app does not cancel any subscription by itself. Check amounts, dates and AI answers yourself.'),
+            onPressed: () => open(context, 'Terms', _terms),
             child: const Text('Terms')),
       ]);
 }

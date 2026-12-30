@@ -10,15 +10,27 @@ const _guides = {
 };
 
 class CancellationAssistant extends StatelessWidget {
-  const CancellationAssistant(this.name, {super.key});
-  final String name;
+  const CancellationAssistant(this.name, {super.key, this.savedUrl = ''});
+  final String name, savedUrl;
+
+  Widget open(BuildContext context, String label, String url) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: FilledButton(
+            onPressed: () => attempt(context, () async {
+                  if (!await launchUrl(Uri.parse(url),
+                      mode: LaunchMode.externalApplication)) {
+                    throw Exception('open failed');
+                  }
+                }),
+            child: Text(label)),
+      );
 
   @override
   Widget build(BuildContext context) {
     final lower = name.toLowerCase();
-    String? url;
+    String? official;
     for (final g in _guides.entries) {
-      if (lower.contains(g.key)) url = g.value;
+      if (lower.contains(g.key)) official = g.value;
     }
     return Scaffold(
       appBar: AppBar(title: const Text('Cancellation Assistant')),
@@ -31,18 +43,13 @@ class CancellationAssistant extends StatelessWidget {
             '3. Cancel and keep the confirmation email or screenshot.\n\n'
             '4. Return to Details and tap "I\'ve cancelled it".'),
         const SizedBox(height: 16),
-        if (url == null)
+        if (official != null)
+          open(context, 'Open official help page', official),
+        if (savedUrl.startsWith('https://'))
+          open(context, 'Open my saved link', savedUrl),
+        if (official == null && savedUrl.isEmpty)
           const Text(
-              'No verified link is stored for this service. Use its official website or app.')
-        else
-          FilledButton(
-              onPressed: () => attempt(context, () async {
-                    if (!await launchUrl(Uri.parse(url!),
-                        mode: LaunchMode.externalApplication)) {
-                      throw Exception('open failed');
-                    }
-                  }),
-              child: const Text('Open official help page')),
+              'No link yet. Add the provider\'s cancellation link on the Details screen.'),
       ]),
     );
   }

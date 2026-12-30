@@ -21,6 +21,7 @@ export async function loadSubs(env, uid, token, offset) {
         category: f.category.stringValue, amount: Number(f.priceMinor.integerValue) / 100,
         currency: f.currency.stringValue, cycle: f.cycle.stringValue,
         status: f.status.stringValue, usage: f.usage?.stringValue || 'Not sure',
+        cancelUrl: f.cancelUrl?.stringValue || '',
       };
       if (s.status === 'Active')
         s.nextRenewal = nextRenewal(local(Date.parse(f.renewal.timestampValue)), s.cycle, local(Date.now()));
@@ -51,18 +52,20 @@ function totals(list, months) {
 
 export function runTool(name, args, subs, actions, offset) {
   const active = subs.filter((s) => s.status === 'Active');
+  const safe = active.map(({ cancelUrl, ...s }) => s);
   const one = active.find((s) => s.id === args.id);
   switch (name) {
-    case 'get_user_subscriptions': return subs;
+    // Saved links stay out of the AI request.
+    case 'get_user_subscriptions': return subs.map(({ cancelUrl, ...s }) => s);
     case 'calculate_monthly_spending': return totals(active, 1);
     case 'calculate_yearly_spending': return totals(active, 12);
     case 'get_upcoming_renewals': {
       const days = Math.min(Math.max(Number(args.days) || 30, 1), 366);
       const end = new Date(Date.now() + offset * 60000 + days * 86400000).toISOString().slice(0, 10);
-      return active.filter((s) => s.nextRenewal <= end).sort((a, b) => a.nextRenewal.localeCompare(b.nextRenewal));
+      return safe.filter((s) => s.nextRenewal <= end).sort((a, b) => a.nextRenewal.localeCompare(b.nextRenewal));
     }
     case 'analyse_subscription_usage':
-      return Object.fromEntries(['Often', 'Sometimes', 'Rarely', 'Not sure'].map((u) => [u, active.filter((s) => s.usage === u)]));
+      return Object.fromEntries(['Often', 'Sometimes', 'Rarely', 'Not sure'].map((u) => [u, safe.filter((s) => s.usage === u)]));
     case 'calculate_potential_savings': {
       const chosen = active.filter((s) => (args.ids || []).includes(s.id));
       return { services: chosen.map((s) => s.name), monthly: totals(chosen, 1), yearly: totals(chosen, 12) };
@@ -71,6 +74,8 @@ export function runTool(name, args, subs, actions, offset) {
       if (!one) return { error: 'No active subscription with that id.' };
       const url = GUIDES.find(([re]) => re.test(one.name))?.[1];
       if (url) actions.push({ type: 'open', label: `${one.name} cancellation help`, url });
+      if (one.cancelUrl?.startsWith('https://'))
+        actions.push({ type: 'open', label: `${one.name}: my saved link`, url: one.cancelUrl });
       return { officialLinkShownAsButton: !!url,
         advice: url ? 'Follow the official page. If billed through an app store or partner, cancel there.'
           : 'No verified link is stored. Check who bills you and use the provider\'s official website or app.' };

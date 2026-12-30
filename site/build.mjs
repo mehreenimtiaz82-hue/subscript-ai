@@ -63,12 +63,13 @@ page('/contact', 'Contact', `<h1>Contact Us</h1><form id="f">
 <button class="btn">Send message</button><p id="s" role="status"></p></form>
 <script src="/contact.js"></script>`);
 
-page('/privacy', 'Privacy Policy', `<h1>Privacy Policy (draft)</h1>
-<h2>What is stored</h2><p>Firebase (Google) handles your name, email and password. Subscription records and reports are stored in Cloud Firestore, with a copy cached on your phone. Contact form messages are stored in Cloudflare D1, with a scrambled form of your network address to limit spam.</p>
+page('/privacy', 'Privacy Policy', `<h1>Privacy Policy</h1><p>Effective 30 December 2026.</p>
+<h2>What is stored</h2><p>Firebase (Google) handles your name, email and password. Subscription records, reports and ratings are stored in Cloud Firestore, with a copy cached on your phone. Contact form messages are stored in Cloudflare D1, with a scrambled form of your network address to limit spam.</p>
 <h2>AI</h2><p>If you allow it, AI messages and subscription records pass through Cloudflare to Google Gemini. On the free tier Google may use and review them. Do not include sensitive information.</p>
+<h2>Usage and sign-in</h2><p>The app uses Firebase for usage events, crash reports and notification identifiers; analytics can be turned off in Settings. With Google Sign-In, Google shares your name and email.</p>
 <h2>Deletion</h2><p>Deleting your account in the app removes your records, reports and sign-in account. It does not remove contact form messages or data already processed by Google or Cloudflare, which may keep logs or backups.</p>`);
 
-page('/terms', 'Terms', `<h1>Terms and Conditions (draft)</h1><p>Subscript AI is a student project provided without guarantees. You must be 18 or older.</p>
+page('/terms', 'Terms', `<h1>Terms and Conditions</h1><p>Effective 30 December 2026.</p><p>Subscript AI is a student project provided without guarantees. You must be 18 or older.</p>
 <p>Check amounts, dates and AI answers yourself. The app does not cancel subscriptions; confirm cancellation with your provider.</p>`);
 
 page('/404', 'Page not found', '<h1>Page not found</h1><a class="btn" href="/">Go to Home</a>');
