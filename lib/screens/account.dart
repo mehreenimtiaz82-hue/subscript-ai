@@ -5,6 +5,7 @@ import '../google_auth.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'legal.dart';
+import 'plans.dart';
 import 'report.dart';
 import 'settings.dart';
 
@@ -113,6 +114,8 @@ class AccountScreen extends StatelessWidget {
                 success: 'Password reset email sent.')),
         item(Icons.settings_outlined, 'Settings and Permissions',
             () => push(context, const SettingsScreen())),
+        item(Icons.workspace_premium_outlined, 'Plans (preview)',
+            () => push(context, const PlansScreen())),
         item(Icons.star_outline, 'Rate Subscript AI',
             () => push(context, const RateScreen())),
         item(Icons.help_outline, 'FAQ and Contact',

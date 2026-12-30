@@ -31,7 +31,17 @@ class _SplashState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) =>
-      const AppPage(children: [Reveal(child: Brand())]);
+      AppPage(children: [
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 1400),
+          curve: Curves.easeOutBack,
+          builder: (_, t, child) => Opacity(
+              opacity: t.clamp(0, 1),
+              child: Transform.scale(scale: 0.6 + 0.4 * t, child: child)),
+          child: const Brand(),
+        ),
+      ]);
 }
 
 class Onboarding extends StatefulWidget {
