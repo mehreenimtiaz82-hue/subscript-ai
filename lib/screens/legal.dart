@@ -7,7 +7,9 @@ What we store: your name and email (Firebase Authentication, or Google if you us
 
 AI agent: only if you allow it, your messages and subscription records pass through Cloudflare to Google Gemini. On the free tier Google may use and review them. Do not enter sensitive information.
 
-Gmail (optional, test users only): if you allow it, the app reads senders and subjects of billing emails on your phone to suggest subscriptions. It does not store them or send them to our servers or the AI. You can remove access in your Google Account.
+Gmail (optional): if you allow it, the app reads senders and subjects of billing emails on your phone to suggest subscriptions. It does not store them or send them to our servers or the AI. You can remove access in your Google Account.
+
+Payments: if you pay for Pro, we store your email, plan, amount, transaction ID and status. You pay through your own bank or wallet; the app never asks for card or account details.
 
 Usage and errors: Firebase collects usage events, crash reports and a notification identifier. You can turn usage analytics off in Settings.
 
@@ -20,7 +22,9 @@ Effective 30 December 2026.
 
 You must be 18 or older. Keep your account secure.
 
-The app helps you track subscriptions. It does not make payments and does not cancel subscriptions. Cancel with the provider and check their confirmation.
+Pro costs PKR 299 a month or PKR 2,999 a year, paid by Raast and activated after manual checking. It does not renew automatically. For a refund or problem use Report a Problem.
+
+The app helps you track subscriptions. It does not pay your providers and does not cancel subscriptions. Cancel with the provider and check their confirmation.
 
 Totals, reminders and AI answers can be wrong or delayed. Check important dates and amounts yourself.
 

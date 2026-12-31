@@ -17,22 +17,47 @@ const app = initializeApp({
 const { user } = await signInWithEmailAndPassword(getAuth(app), TEST_EMAIL, TEST_PASSWORD);
 const db = getFirestore(app);
 const records = collection(db, `users/${user.uid}/subscriptions`);
-if (!(await getDocs(records)).empty) throw new Error('This account already has records.');
+const old = await getDocs(records);
+if (!old.empty) {
+  if (process.env.RESET !== '1')
+    throw new Error('Account has records. Set RESET=1 to replace them.');
+  const clear = writeBatch(db);
+  old.forEach((d) => clear.delete(d.ref));
+  await clear.commit();
+}
 
 const day = (n) => new Date(Date.now() + n * 86400000);
-const rows = [
-  ['Netflix', 15, 'Monthly', 'Streaming', 'Rarely', 3],
-  ['Spotify', 11, 'Monthly', 'Music', 'Often', 12],
-  ['Google One', 9.99, 'Monthly', 'Cloud Storage', 'Sometimes', 20],
-  ['Learning Platform', 20, 'Monthly', 'Education', 'Sometimes', 6],
-  ['Antivirus', 30, 'Yearly', 'Software', 'Not sure', 45],
-  ['Gym App', 8, 'Monthly', 'Fitness', 'Rarely', 9],
-  ['Canva', 14.99, 'Monthly', 'Software', 'Often', 18, 'Cancelled'],
-];
+// Sample prices for testing only, not real provider prices.
+const rows = `Netflix,1100,M,Streaming,Rarely,3
+YouTube Premium,479,M,Streaming,Often,8
+Disney+,900,M,Streaming,Sometimes,27
+Spotify,349,M,Music,Often,12
+Apple Music,300,M,Music,Rarely,19
+Google One,210,M,Cloud Storage,Sometimes,20
+Dropbox,3300,Y,Cloud Storage,Not sure,70
+Coursera Plus,4500,M,Education,Sometimes,6
+Duolingo Super,2400,Y,Education,Often,95
+Canva Pro,1500,M,Software,Often,18
+ChatGPT Plus,5600,M,Software,Often,2
+Antivirus,3000,Y,Software,Not sure,45
+Microsoft 365,9000,Y,Software,Sometimes,150
+Gym Membership,4000,M,Fitness,Rarely,9
+Fitness App,800,M,Fitness,Rarely,22
+Food Delivery Pass,399,M,Shopping,Sometimes,5
+Home Internet,3500,M,Other,Often,14
+Mobile Package,1200,M,Other,Often,1
+Adobe Photography,2800,M,Software,Rarely,11,C
+Gaming Pass,1400,M,Other,Rarely,16,C
+News Website,600,M,Other,Rarely,25,C`
+  .split('\n').map((line) => {
+    const [name, price, cycle, category, usage, due, cancelled] = line.split(',');
+    return [name, Number(price), cycle === 'M' ? 'Monthly' : 'Yearly', category,
+      usage, Number(due), cancelled ? 'Cancelled' : 'Active'];
+  });
 const batch = writeBatch(db);
-for (const [name, price, cycle, category, usage, due, status = 'Active'] of rows)
+for (const [name, price, cycle, category, usage, due, status] of rows)
   batch.set(doc(records), {
-    name, priceMinor: Math.round(price * 100), currency: 'USD', cycle, category,
+    name, priceMinor: Math.round(price * 100), currency: 'PKR', cycle, category,
     usage, renewal: day(due), status,
     cancelledAt: status === 'Cancelled' ? day(-5) : null, cancelUrl: '',
   });

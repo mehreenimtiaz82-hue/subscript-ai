@@ -25,11 +25,15 @@ test('auth, validation and limits', async () => {
     env, publicKey)).status;
   assert.equal(await call('bad', '{}'), 401);
   assert.equal(await call(await sign(false), '{}'), 401);
+  globalThis.fetch = async () => new Response(null, { status: 404 });
   const good = await sign(true);
   assert.equal(await call(good, '{}'), 400);
   assert.equal(await call(good, 'x'.repeat(13000)), 413);
   assert.equal(await call(good, '{}'), 400);
   assert.equal(await call(good, '{}'), 429);
+  globalThis.fetch = async () => Response.json({ fields: { until: { timestampValue: '2999-01-01T00:00:00Z' } } });
+  env.MAX_PRO_PER_DAY = '5';
+  assert.equal(await call(good, '{}'), 400); // Pro raises the daily limit
   env.MAX_GLOBAL_PER_DAY = '3';
   assert.equal(await call(await sign(true, 'other'), '{}'), 429);
 });

@@ -4,12 +4,25 @@ import { loadSubs, runTool, declarations } from './tools.js';
 const reply = (status, body) => Response.json(body, { status });
 
 // Each counter goes up only while below its maximum, in one atomic statement.
-async function withinLimits(env, uid) {
+// Pro is set by the project owner; users can only read their own plan.
+async function isPro(env, uid, token) {
+  try {
+    const res = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents/plans/${encodeURIComponent(uid)}`,
+      { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return false;
+    return Date.parse((await res.json()).fields.until.timestampValue) > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+async function withinLimits(env, uid, token) {
   const now = new Date().toISOString();
   const day = now.slice(0, 10), minute = now.slice(0, 16);
   const limits = [
     [`u:${uid}:${minute}`, env.MAX_USER_PER_MINUTE],
-    [`u:${uid}:${day}`, env.MAX_USER_PER_DAY],
+    [`u:${uid}:${day}`, (await isPro(env, uid, token)) ? env.MAX_PRO_PER_DAY || 50 : env.MAX_USER_PER_DAY],
     [`g:${minute}`, env.MAX_GLOBAL_PER_MINUTE],
     [`g:${day}`, env.MAX_GLOBAL_PER_DAY],
   ];
@@ -43,7 +56,7 @@ export async function handle(request, env, keys) {
     return reply(401, { error: 'Please log in again.' });
   }
   try {
-    if (!(await withinLimits(env, uid)))
+    if (!(await withinLimits(env, uid, token)))
       return reply(429, { error: 'AI request limit reached. Try again later.' });
   } catch {
     return reply(503, { error: 'The AI agent is unavailable. Try later.' });

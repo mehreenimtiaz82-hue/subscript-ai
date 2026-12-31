@@ -90,6 +90,14 @@ Future<void> deleteAccount(BuildContext context) async {
         await batch.commit();
       }
     }
+    final paid = await FirebaseFirestore.instance
+        .collection('payments')
+        .where('uid', isEqualTo: user.uid)
+        .get(const GetOptions(source: Source.server));
+    for (final doc in paid.docs) {
+      await doc.reference.delete();
+    }
+    await FirebaseFirestore.instance.doc('plans/${user.uid}').delete();
     await user.delete();
   }, success: 'Your account and records were deleted.');
 }

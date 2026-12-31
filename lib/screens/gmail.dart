@@ -1,13 +1,11 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import '../analytics.dart';
-import '../gmail_parser.dart';
+import '../gmail_scan.dart';
+import '../google_auth.dart';
 import '../theme.dart';
 import 'subscription_form.dart';
-
-const _scope = 'https://www.googleapis.com/auth/gmail.readonly';
 
 class GmailScreen extends StatefulWidget {
   const GmailScreen(this.uid, this.saved, {super.key});
@@ -21,13 +19,16 @@ class _GmailState extends State<GmailScreen> {
   bool busy = false;
   String? error;
   Map<String, String>? found;
+  bool auto = false;
 
-  Future<Map<String, dynamic>> get(Uri url, String token) async {
-    final res = await http.get(url, headers: {
-      'Authorization': 'Bearer $token'
-    }).timeout(const Duration(seconds: 20));
-    if (res.statusCode != 200) throw Exception('Gmail ${res.statusCode}');
-    return jsonDecode(res.body) as Map<String, dynamic>;
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((p) {
+      if (mounted) {
+        setState(() => auto = p.getBool(autoKey(widget.uid)) ?? false);
+      }
+    });
   }
 
   Future<void> scan() async {
@@ -36,39 +37,11 @@ class _GmailState extends State<GmailScreen> {
       error = null;
     });
     try {
-      await GoogleSignIn.instance.initialize();
+      await initGoogle();
       final access = await GoogleSignIn.instance.authorizationClient
-          .authorizeScopes([_scope]);
+          .authorizeScopes([gmailScope]);
       final token = access.accessToken;
-      const base = '/gmail/v1/users/me/messages';
-      final list = await get(
-          Uri.https('gmail.googleapis.com', base, {
-            'q':
-                'newer_than:1y subject:(receipt OR invoice OR subscription OR renewal OR membership OR payment)',
-            'maxResults': '100',
-          }),
-          token);
-      final ids = [
-        for (final m in (list['messages'] as List? ?? [])) m['id'] as String
-      ];
-      final results = <String, String>{};
-      for (var i = 0; i < ids.length; i += 10) {
-        final batch = await Future.wait(ids.skip(i).take(10).map((id) => get(
-            Uri.https('gmail.googleapis.com', '$base/$id', {
-              'format': 'metadata',
-              'metadataHeaders': ['From', 'Subject'],
-            }),
-            token)));
-        for (final mail in batch) {
-          final headers = {
-            for (final h in mail['payload']['headers'] as List)
-              (h['name'] as String).toLowerCase(): h['value'] as String
-          };
-          final subject = headers['subject'] ?? '';
-          final service = detectService(headers['from'] ?? '', subject);
-          if (service != null) results.putIfAbsent(service, () => subject);
-        }
-      }
+      final results = await scanGmail(token);
       track('gmail_scan');
       found = results;
     } catch (_) {
@@ -83,12 +56,24 @@ class _GmailState extends State<GmailScreen> {
         appBar: AppBar(title: const Text('Find in Gmail')),
         body: ListView(padding: const EdgeInsets.all(24), children: [
           const Text(
-              'Looks at senders and subjects of billing emails from the last year (up to 100). This happens on your phone; nothing from Gmail is sent to our servers or the AI. Only listed test accounts can use it.',
+              'Looks at senders, subjects and previews of billing emails from the last year (up to 100). This happens on your phone; nothing from Gmail is sent to our servers or the AI. Only listed test accounts can use it.',
               style: TextStyle(color: grey)),
           const SizedBox(height: 16),
           FilledButton(
               onPressed: busy ? null : scan,
               child: const Text('Allow access and scan')),
+          SwitchListTile(
+              title: const Text('Check automatically'),
+              subtitle: const Text('Each time you open the app'),
+              value: auto,
+              // Needs one successful scan first, which grants access.
+              onChanged: found == null && !auto
+                  ? null
+                  : (v) async {
+                      final p = await SharedPreferences.getInstance();
+                      await p.setBool(autoKey(widget.uid), v);
+                      if (mounted) setState(() => auto = v);
+                    }),
           if (busy) const LinearProgressIndicator(),
           if (error != null) Text(error!, style: const TextStyle(color: red)),
           if (found != null && found!.isEmpty)

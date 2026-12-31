@@ -1,7 +1,11 @@
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../analytics.dart';
+import '../gmail_scan.dart';
+import '../google_auth.dart';
 import '../reminders.dart';
 import '../subscription.dart';
 import '../theme.dart';
@@ -105,20 +109,92 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _ShellState();
 }
 
-class _ShellState extends State<HomeShell> {
+class _ShellState extends State<HomeShell> with WidgetsBindingObserver {
   int tab = 0;
   String search = '', filter = 'All';
   late final StreamSubscription<Object> reminders;
+  ScaffoldMessengerState? messenger;
+  bool checking = false;
 
   @override
   void initState() {
     super.initState();
     reminders = startReminders(widget.user.uid);
+    WidgetsBinding.instance.addObserver(this);
+    checkGmail();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    messenger = ScaffoldMessenger.of(context);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) checkGmail();
+  }
+
+  /// Silent check: never opens a Google popup.
+  Future<void> checkGmail() async {
+    if (checking) return;
+    checking = true;
+    try {
+      final uid = widget.user.uid;
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(autoKey(uid)) != true) return;
+      await initGoogle();
+      final access = await GoogleSignIn.instance.authorizationClient
+          .authorizationForScopes([gmailScope]);
+      if (access == null) return;
+      final found = await scanGmail(access.accessToken);
+      final saved = {
+        for (final d in (await subsOf(uid).get()).docs)
+          (d.data()['name'] as String).toLowerCase()
+      };
+      final dismissedKey = 'gmailDismissed_$uid';
+      final dismissed = prefs.getStringList(dismissedKey) ?? [];
+      final fresh = found.keys
+          .where((n) =>
+              !saved.contains(n.toLowerCase()) && !dismissed.contains(n))
+          .toList();
+      if (!mounted || fresh.isEmpty) return;
+      final name = fresh.first;
+      messenger!
+        ..clearMaterialBanners()
+        ..showMaterialBanner(MaterialBanner(
+          content: Text('New subscription found in Gmail: $name'),
+          actions: [
+            TextButton(
+                onPressed: () {
+                  messenger!.hideCurrentMaterialBanner();
+                  prefs.setStringList(dismissedKey, [...dismissed, name]);
+                },
+                child: const Text('Dismiss')),
+            TextButton(
+                onPressed: () {
+                  messenger!.hideCurrentMaterialBanner();
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) =>
+                              SubscriptionForm(uid, prefillName: name)));
+                },
+                child: const Text('Review')),
+          ],
+        ));
+    } catch (_) {
+      // Offline or access removed: the manual scan reports errors.
+    } finally {
+      checking = false;
+    }
   }
 
   @override
   void dispose() {
     stopReminders(reminders);
+    WidgetsBinding.instance.removeObserver(this);
+    messenger?.clearMaterialBanners();
     super.dispose();
   }
 
